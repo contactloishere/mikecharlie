@@ -424,10 +424,10 @@ function pcStageHtml(o){
   const dots=PC_STAGES.map((s,i)=>`<span style="display:inline-block;margin:0 10px 6px 0;font-size:12.5px;color:${i<=cur?'var(--lagoon)':'var(--text-muted)'};font-weight:${i===cur?700:400}">${i<=cur?'✓':'○'} ${s.label}${d[s.id]&&i<=cur?' <span class="t-muted">'+fmtDate(d[s.id])+'</span>':''}</span>`).join('');
   const pct=Math.max(0,Math.min(100,Number(o.progress)||0));
   const bar=`<div style="margin:2px 0 10px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span class="t-muted">Progress (the client sees the same number)</span><b>${pct}%</b></div><div style="height:9px;background:var(--sand);border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--lagoon)"></div></div></div>`;
-  const checklist=!o.is_cancelled&&o.pay_status==='paid'&&o.variants_assigned&&!['shipped','delivered'].includes(o.current_stage);
+  const checklist=!o.is_cancelled&&o.variants_assigned&&!['shipped','delivered'].includes(o.current_stage);   // shows as soon as variants are assigned, even before payment
   let act='';
   if(o.is_cancelled)act='';
-  else if(o.pay_status!=='paid')act='<div class="t-muted" style="font-size:12.5px">Tracking steps open once every payment is confirmed.</div>';
+  else if(o.pay_status!=='paid')act='<div class="t-muted" style="font-size:12.5px">'+(o.variants_assigned?'You can tick the boxes below already. The client\'s progress bar and steps start moving once every payment is confirmed. Shipping opens after payment.':'Tracking steps open once every payment is confirmed. Choose the variants to see the checklist.')+'</div>';
   else if(!o.variants_assigned)act='<div class="t-muted" style="font-size:12.5px">Choose the variants for the assorted items first.</div>';
   else if(next&&next.id==='shipped')act=pcTrkForm(o,o.courier||'spx','','','Mark as shipped','pcShip');
   else if(checklist)act='<div class="t-muted" style="font-size:12.5px">Tick the boxes below as you work. Crafting and Final Quality Check update by themselves. Once everything is ticked you can mark it shipped.</div>';
