@@ -10,7 +10,7 @@ const MO={orders:[],itemsByOrder:{},filter:'all',source:'all'};
 const MO_STAGE_LABEL={
   awaiting_payment_verification:'Awaiting Payment',
   payment_confirmed:'Payment Confirmed',
-  preparing_order:'Preparing',
+  preparing_order:'Crafting',
   shipped:'Shipped'
 };
 
@@ -48,7 +48,7 @@ function drawMemberOrders(){
     <div class="stat-strip">
       <div class="stat-box ${moCount('awaiting_payment_verification')?'warn':''}"><div class="stat-num">${moCount('awaiting_payment_verification')}</div><div class="stat-lbl">Awaiting Payment</div></div>
       <div class="stat-box"><div class="stat-num">${moCount('payment_confirmed')}</div><div class="stat-lbl">Payment Confirmed</div></div>
-      <div class="stat-box"><div class="stat-num">${moCount('preparing_order')}</div><div class="stat-lbl">Preparing</div></div>
+      <div class="stat-box"><div class="stat-num">${moCount('preparing_order')}</div><div class="stat-lbl">Crafting</div></div>
       <div class="stat-box"><div class="stat-num">${moCount('shipped')}</div><div class="stat-lbl">Shipped</div></div>
     </div>
     <div class="toolbar" style="margin-bottom:12px">
@@ -101,7 +101,7 @@ function moCard(o){
   }else if(o.current_stage==='awaiting_payment_verification'){
     actions=`<button class="btn btn-p btn-sm" onclick="moAdvance('${o.id}','payment_confirmed')">Mark Payment Confirmed</button>`;
   }else if(o.current_stage==='payment_confirmed'){
-    actions=`<button class="btn btn-p btn-sm" onclick="moAdvance('${o.id}','preparing_order')">Mark Preparing</button>`;
+    actions=`<button class="btn btn-p btn-sm" onclick="moAdvance('${o.id}','preparing_order')">Mark Crafting</button>`;
   }else if(o.current_stage==='preparing_order'){
     actions=moShipForm(o.id,'','','','Mark Shipped');
   }else{

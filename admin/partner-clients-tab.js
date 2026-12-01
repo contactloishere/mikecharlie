@@ -11,8 +11,8 @@
    ───────────────────────────────────────────────────────── */
 const PC={partners:[],orders:[],payments:[],tiers:[],sets:[],open:null,filter:'attention',view:'orders',edit:null,assign:null,delivery:null};
 const PC_STAGES=[
-  {id:'placed',label:'Order placed'},{id:'paid',label:'Payment confirmed'},{id:'preparing',label:'Preparing'},
-  {id:'packed',label:'Packed'},{id:'shipped',label:'Shipped Out Order'}];
+  {id:'placed',label:'Order placed'},{id:'paid',label:'Payment confirmed'},{id:'preparing',label:'Crafting your order'},
+  {id:'packed',label:'Final Quality Check and Packaging'},{id:'shipped',label:'Shipped Out Order'}];
 const PC_METHODS={gcash:'GCash',bdo:'BDO',gotyme:'GoTyme',maribank:'Maribank',cimb:'CIMB'};
 const pcEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const pc2=n=>Math.round((Number(n)||0)*100)/100;
@@ -377,16 +377,62 @@ async function pcDeliverySave(id){
 }
 
 /* ─── PROGRESS AND TRACKING ─── */
+/* The checklist boxes for an order: one per variant (sku) per step. Mirrors mcc_partner_prep_counts in the database. */
+const PC_BAR=/\bbars?\b/i;
+function pcPrepSkus(o){
+  const m=new Map(),add=(key,pn,variant,qty)=>{if(!key)return;const e=m.get(key)||{key,pn:pn||'',variant:variant||'',qty:0};e.qty+=Number(qty)||0;m.set(key,e);};
+  (o.items||[]).forEach(i=>{
+    if(i.kind==='product')add(i.sku_id,i.name,i.variant,i.qty);
+    else if(i.kind==='assorted'||i.kind==='set')(i.assigned||[]).forEach(a=>{const sk=pcSku(a.sku_id)||{};add(a.sku_id,a.product_name||sk.product_name,sk.variant,a.qty);});
+  });
+  return [...m.values()];
+}
+function pcPrepGroups(list){const g={};list.forEach(e=>{(g[e.pn]=g[e.pn]||[]).push(e);});return Object.keys(g).sort().map(pn=>({pn,items:g[pn].sort((a,b)=>a.variant.localeCompare(b.variant))}));}
+function pcPrepHtml(o){
+  const prep=o.prep||{},all=pcPrepSkus(o),bars=all.filter(e=>PC_BAR.test(e.pn));
+  const on=(step,key)=>!!(prep[step]&&prep[step][key]);
+  const box=(step,key,label)=>`<label style="display:flex;gap:9px;align-items:center;padding:6px 0;font-size:14px;cursor:pointer"><input type="checkbox" style="width:19px;height:19px;flex:none" ${on(step,key)?'checked':''} onchange="pcPrep('${o.id}','${step}',['${key}'],this.checked)"> <span>${label}</span></label>`;
+  const stepBlock=(step,title,list)=>{
+    if(!list.length)return '';
+    return `<div style="margin:10px 0 4px;font-weight:600;font-size:13.5px">${title}</div>`+pcPrepGroups(list).map(g=>{
+      const keys=g.items.map(e=>`'${e.key}'`).join(','),allOn=g.items.every(e=>on(step,e.key));
+      return `<div style="margin:4px 0 2px 6px"><div class="t-muted" style="font-size:12px;display:flex;justify-content:space-between;align-items:center"><span>${pcEsc(g.pn)}</span><a href="#" onclick="pcPrep('${o.id}','${step}',[${keys}],${!allOn});return false" style="font-size:12px">${allOn?'Untick all':'Tick all'}</a></div>`+
+        g.items.map(e=>box(step,e.key,pcEsc(e.variant||e.pn)+' <span class="t-muted">×'+e.qty+'</span>')).join('')+'</div>';}).join('');
+  };
+  const craftDone=bars.length&&bars.every(e=>on('cut_labels',e.key)&&on('cut_soaps',e.key)&&on('wrap',e.key))&&on('labels','all');
+  return `<div style="margin-top:12px;border:1px solid var(--sand);border-radius:12px;padding:10px 12px">
+    <div style="font-weight:700;font-size:14px;color:var(--lagoon)">Crafting your order</div>
+    ${bars.length?box('labels','all','Printing labels')+stepBlock('cut_labels','Cutting labels',bars)+stepBlock('cut_soaps','Cutting soaps',bars)+stepBlock('wrap','Wrapping soaps',bars):'<div class="t-muted" style="font-size:12.5px;margin-top:4px">No soap bars in this order, so there is nothing to craft. Go to packaging.</div>'}
+  </div>
+  <div style="margin-top:10px;border:1px solid var(--sand);border-radius:12px;padding:10px 12px">
+    <div style="font-weight:700;font-size:14px;color:var(--lagoon)">Final Quality Check and Packaging</div>
+    ${stepBlock('pack','Packaging',all)}
+    <div class="t-muted" style="font-size:12px;margin-top:6px">This step is ticked for the client only when every box above and here is ticked.</div>
+  </div>`;
+}
+async function pcPrep(id,step,keys,val){
+  const y=window.scrollY;
+  try{
+    await sbRpc('mcc_admin_set_prep',{p_order_id:id,p_step:step,p_keys:keys,p_val:!!val});
+    const r=await sbGet('mcc_partner_orders','select=*&id=eq.'+encodeURIComponent(id));
+    if(r&&r[0]){const i=PC.orders.findIndex(x=>x.id===id);if(i>=0)PC.orders[i]=r[0];}
+    drawPC();window.scrollTo(0,y);
+  }catch(e){toast('Could not save: '+e.message);}
+}
 function pcStageHtml(o){
   const cur=Math.max(0,PC_STAGES.findIndex(s=>s.id===o.current_stage)),next=PC_STAGES[cur+1],d=o.stage_dates||{};
   const dots=PC_STAGES.map((s,i)=>`<span style="display:inline-block;margin:0 10px 6px 0;font-size:12.5px;color:${i<=cur?'var(--lagoon)':'var(--text-muted)'};font-weight:${i===cur?700:400}">${i<=cur?'✓':'○'} ${s.label}${d[s.id]&&i<=cur?' <span class="t-muted">'+fmtDate(d[s.id])+'</span>':''}</span>`).join('');
+  const pct=Math.max(0,Math.min(100,Number(o.progress)||0));
+  const bar=`<div style="margin:2px 0 10px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span class="t-muted">Progress (the client sees the same number)</span><b>${pct}%</b></div><div style="height:9px;background:var(--sand);border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--lagoon)"></div></div></div>`;
+  const checklist=!o.is_cancelled&&o.pay_status==='paid'&&o.variants_assigned&&!['shipped','delivered'].includes(o.current_stage);
   let act='';
   if(o.is_cancelled)act='';
   else if(o.pay_status!=='paid')act='<div class="t-muted" style="font-size:12.5px">Tracking steps open once every payment is confirmed.</div>';
   else if(!o.variants_assigned)act='<div class="t-muted" style="font-size:12.5px">Choose the variants for the assorted items first.</div>';
   else if(next&&next.id==='shipped')act=pcTrkForm(o,o.courier||'spx','','','Mark as shipped','pcShip');
-  else if(next)act=`<button class="btn btn-p btn-sm" onclick="pcStage('${o.id}','${next.id}')">Mark: ${next.label}</button>`;
-  return dots+`<div style="margin-top:6px">${act}${cur>1&&!o.is_cancelled?` <button class="btn btn-o btn-sm" onclick="pcStageBack('${o.id}')">Undo last step</button>`:''}</div>`+
+  else if(checklist)act='<div class="t-muted" style="font-size:12.5px">Tick the boxes below as you work. Crafting and Final Quality Check update by themselves. Once everything is ticked you can mark it shipped.</div>';
+  return bar+dots+`<div style="margin-top:6px">${act}${o.current_stage==='shipped'&&!o.is_cancelled?` <button class="btn btn-o btn-sm" onclick="pcStageBack('${o.id}')">Undo shipped</button>`:''}</div>`+
+    (checklist?pcPrepHtml(o):'')+
     (o.tracking?`<div class="t-muted" style="font-size:12.5px;margin-top:6px">Tracking: ${pcEsc((o.tracking.type||'').toUpperCase())} <b>${pcEsc(o.tracking.number||'')}</b> ${(()=>{const u=courierTrackUrl(o.tracking.type||o.courier,o.tracking.link);return u?'<a href="'+pcEsc(u)+'" target="_blank" rel="noopener">tracking link</a>':'';})()}
       ${o.current_stage==='shipped'&&!o.is_cancelled?`<button class="btn btn-o btn-sm" style="margin-left:6px" onclick="pcEditTrk('${o.id}')">Edit tracking</button>`:''}</div><div id="pc-trk-${o.id}"></div>`:'');
 }

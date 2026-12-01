@@ -11,7 +11,7 @@ const STAGE_LABELS = {
   order_placed: 'You placed an order',
   awaiting_payment_verification: 'Waiting for payment verification',
   payment_confirmed: 'Payment confirmed',
-  preparing_order: 'Preparing your order',
+  preparing_order: 'Crafting your order',
   shipped: 'Order picked up by courier'
 };
 
