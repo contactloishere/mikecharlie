@@ -143,7 +143,7 @@ async function pcPayManual(oid){
 /* ITEMS */
 function pcLineLabel(i){
   if(i.kind==='set')return {n:i.name,s:(i.contents||[]).map(c=>c.qty*i.qty+' '+c.product_name).join(', ')};
-  if(i.kind==='assorted')return {n:i.name,s:'Assorted (choose variants)'};
+  if(i.kind==='assorted'){const got=(i.assigned||[]).reduce((n,a)=>n+a.qty,0);return {n:i.name,s:got>=i.qty?'Assorted':'Assorted (choose variants)'};}
   if(i.kind==='custom')return {n:i.name,s:'Custom item'};
   return {n:i.name,s:i.variant||''};
 }
@@ -151,14 +151,14 @@ function pcItemsHtml(o){
   const locked=o.stock_deducted;
   return (o.items||[]).map((i,idx)=>{const l=pcLineLabel(i);
     let act='';
-    if(i.kind==='assorted')act=`<button class="btn btn-p btn-sm" onclick="pcAssignOpen('${o.id}',${idx},'${pcEsc(i.name).replace(/'/g,"\\'")}')">Choose variants</button>`;
+    if(i.kind==='assorted'){const got=(i.assigned||[]).reduce((n,a)=>n+a.qty,0);act=`<button class="btn ${got>=i.qty?'btn-o':'btn-p'} btn-sm" onclick="pcAssignOpen('${o.id}',${idx},'${pcEsc(i.name).replace(/'/g,"\\'")}')">${got>=i.qty?'Change variants':'Choose variants'}</button>`;}
     if(i.kind==='set'){
       const need=(i.contents||[]).map(c=>({pn:c.product_name,need:c.qty*i.qty,have:(i.assigned||[]).filter(a=>a.product_name===c.product_name).reduce((n,a)=>n+a.qty,0)}));
       act=need.map(n=>`<button class="btn ${n.have===n.need?'btn-o':'btn-p'} btn-sm" onclick="pcAssignOpen('${o.id}',${idx},'${pcEsc(n.pn).replace(/'/g,"\\'")}')">${pcEsc(n.pn.replace('Hotel-Sized ','').replace('Mini Sampler ','Mini '))} ${n.have}/${n.need}</button>`).join(' ');
     }
     return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--sand-light);font-size:13px">
       <div style="flex:1;min-width:180px"><b>${pcEsc(l.n)}</b> <span class="t-muted">${pcEsc(l.s)}</span>
-        ${i.kind==='set'&&(i.assigned||[]).length?`<div class="t-muted" style="font-size:11.5px">${i.assigned.map(a=>{const s=S.skus.find(x=>x.id===a.sku_id);return a.qty+' '+(s?s.variant:'')}).join(', ')}</div>`:''}
+        ${(i.kind==='set'||i.kind==='assorted')&&(i.assigned||[]).length?`<div class="t-muted" style="font-size:11.5px">${i.assigned.map(a=>{const s=S.skus.find(x=>x.id===a.sku_id);return a.qty+' '+(s?s.variant:'')}).join(', ')}</div>`:''}
         <div style="margin-top:4px">${act}</div></div>
       <div style="text-align:right;white-space:nowrap">${i.qty} × ${P(i.unit_price)}<br><b>${P(i.line_total)}</b></div></div>`;}).join('')+
     `<div style="text-align:right;font-size:13px;margin-top:8px">Products ${P(o.subtotal)} · Shipping ${P(o.shipping_fee)}<br><b style="font-size:15px">Total ${P(o.total)}</b></div>
@@ -275,7 +275,7 @@ function pcAssignOpen(oid,idx,pn){
   const need=l.kind==='set'?(l.contents.find(c=>c.product_name===pn).qty*l.qty):l.qty;
   const vars=S.skus.filter(s=>s.product_name===pn&&s.is_active);
   const cur={};
-  if(l.kind==='set')(l.assigned||[]).filter(a=>a.product_name===pn).forEach(a=>cur[a.sku_id]=a.qty);
+  if(l.kind==='set'||l.kind==='assorted')(l.assigned||[]).filter(a=>a.product_name===pn||l.kind==='assorted').forEach(a=>cur[a.sku_id]=a.qty);
   PC.assign={id:oid,idx,pn,need,qty:cur,vars};drawPC();
 }
 function pcAssignSplit(onlyStock){
@@ -306,8 +306,8 @@ async function pcAssignSave(){
   if(got!==A.need){toast('The numbers must add up to '+A.need+'.');return;}
   const picks=A.vars.filter(v=>A.qty[v.id]>0);
   if(l.kind==='assorted'){
-    const repl=picks.map(v=>({kind:'product',sku_id:v.id,name:v.product_name,variant:v.variant,qty:A.qty[v.id],unit_price:l.unit_price,weight_g:Number(v.weight_g)||0,line_total:pc2(A.qty[v.id]*l.unit_price)}));
-    items.splice(A.idx,1,...repl);
+    // The line stays ONE line ("Assorted, 200 pcs") on the invoice; the chosen variants are kept inside it for the checklist and stock
+    l.assigned=picks.map(v=>({sku_id:v.id,product_name:A.pn,qty:A.qty[v.id]}));
   }else{
     l.assigned=(l.assigned||[]).filter(a=>a.product_name!==A.pn).concat(picks.map(v=>({sku_id:v.id,product_name:A.pn,qty:A.qty[v.id]})));
   }
@@ -322,6 +322,7 @@ function pcStockItems(o){
   const out=[];
   (o.items||[]).forEach(i=>{
     if(i.kind==='product'&&i.sku_id)out.push({sku_id:i.sku_id,qty:i.qty,unit_price:Number(i.unit_price)});
+    if(i.kind==='assorted')(i.assigned||[]).forEach(a=>out.push({sku_id:a.sku_id,qty:a.qty,unit_price:Number(i.unit_price)}));
     if(i.kind==='set'){
       const pcs=(i.assigned||[]).reduce((n,a)=>n+a.qty,0)||1,each=pc2(i.unit_price*i.qty/pcs);
       (i.assigned||[]).forEach(a=>out.push({sku_id:a.sku_id,qty:a.qty,unit_price:each}));
