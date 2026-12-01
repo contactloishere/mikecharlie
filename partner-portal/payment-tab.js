@@ -1,7 +1,7 @@
 /* ============================================================
    PARTNER PORTAL: PAYMENT TAB
    Shows every order that still has something to pay, the invoice (with revisions),
-   and lets the partner send a payment proof for the full balance or part of it.
+   and lets the partner send a payment proof for the full balance (no part payments).
    ppInvoiceHtml() is also used by the Track and History tabs later.
    ============================================================ */
 const PAY_METHODS = {
@@ -39,7 +39,7 @@ async function ppRenderPayment(body) {
   }
   const open = PAY.orders.filter(o => payBalance(o) > 0 || payPending(o) > 0);
   body.innerHTML = `<h2 class="sec-title" style="margin-top:.4rem">Payment</h2>
-    <p class="sec-sub">Send your payment, then upload the screenshot. We check it and start preparing your order. You can pay in parts.</p>` +
+    <p class="sec-sub">Send your payment, then upload the screenshot. We check it and start preparing your order.</p>` +
     (open.length ? open.map(payOrderCard).join('') :
       `<div class="card center"><h2>Nothing to pay right now ✓</h2><p class="muted" style="font-size:13px">When you place an order or we send a revised invoice, it appears here.</p></div>`);
 }
@@ -96,9 +96,9 @@ function payFormHtml(o, f, due) {
     <select class="inp" onchange="payPick('${o.id}',this.value)"><option value="">Choose GCash, bank or e-wallet</option>
       ${Object.keys(PAY_METHODS).map(k => `<option value="${k}" ${f.method === k ? 'selected' : ''}>${PAY_METHODS[k].label}</option>`).join('')}</select>
     <div id="pqr-${o.id}">${payQrHtml(m)}</div>
-    <label class="lbl">Amount you are sending</label>
-    <input class="inp" type="number" min="1" max="${due}" step="0.01" inputmode="decimal" value="${f.amount}" oninput="PAY.form['${o.id}'].amount=this.value">
-    <p class="hint" style="margin-top:-6px">Balance due is ${P(due)}. You can send part of it now and the rest later.</p>
+    <label class="lbl">Amount to send</label>
+    <input class="inp" type="text" value="${P(due)}" readonly>
+    <p class="hint" style="margin-top:-6px">Please send the full balance of ${P(due)}.</p>
     <label class="lbl">Screenshot of your payment</label>
     <input class="inp" type="file" accept="image/*" onchange="payFile('${o.id}',this)">
     <div id="perr-${o.id}" class="auth-err"></div>
@@ -116,9 +116,9 @@ async function paySubmit(oid) {
   if (PAY.busy[oid]) return;
   const o = PAY.orders.find(x => x.id === oid), f = PAY.form[oid], file = PAY.files[oid], due = payBalance(o);
   ppEl('perr-' + oid).style.display = 'none';
-  const amt = Math.round(parseFloat(f.amount) * 100) / 100;
+  const amt = Math.round(due * 100) / 100;   // full balance only
   if (!f.method) return payErr(oid, 'Please choose how you paid.');
-  if (!(amt > 0) || amt > due + 0.001) return payErr(oid, 'Please enter an amount between ₱1 and ' + P(due) + '.');
+  if (!(amt > 0)) return payErr(oid, 'Nothing more is due on this order.');
   if (!file) return payErr(oid, 'Please upload a screenshot of your payment.');
   PAY.busy[oid] = true; const btn = ppEl('pbtn-' + oid); btn.disabled = true; btn.textContent = 'Sending...';
   try {

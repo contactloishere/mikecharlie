@@ -470,12 +470,23 @@ function pcPartnersHtml(){
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         ${p.is_approved?'':`<button class="btn btn-p btn-sm" onclick="pcApprove('${p.id}')">✓ Approve</button>`}
         <button class="btn btn-o btn-sm" onclick="pcViewAs('${p.id}')">👁 View as partner</button>
-        <button class="btn btn-o btn-sm" onclick="pcToggleActive('${p.id}')">${p.is_active?'Pause account':'Reactivate'}</button></div></div></div>`;}).join('');
+        <button class="btn btn-o btn-sm" onclick="pcToggleActive('${p.id}')">${p.is_active?'Pause account':'Reactivate'}</button>
+        <button class="btn btn-o btn-sm" style="color:#B0452A;border-color:#B0452A" onclick="pcDeletePartner('${p.id}')">🗑 Delete</button></div></div></div>`;}).join('');
 }
 async function pcApprove(id){
   const p=pcPartner(id);
   if(!confirm('Approve '+p.business_name+'? They can then shop and place orders.'))return;
   try{await sbUpdate('mcc_partners',id,{is_approved:true});await pcRefresh();toast('✓ Approved. They can now open their dashboard.');}catch(e){toast('Could not approve: '+e.message);}
+}
+async function pcDeletePartner(id){
+  const p=pcPartner(id);
+  const all=PC.orders.filter(o=>o.partner_id===id);
+  if(all.length){alert(p.business_name+' has '+all.length+' order'+(all.length===1?'':'s')+' (including cancelled ones), so they cannot be deleted without losing your order and sales history.\n\nUse "Pause account" instead. They will not be able to order.');return;}
+  if(!confirm('Delete '+p.business_name+'? This removes their partner record and saved addresses. This cannot be undone.'))return;
+  try{
+    await sbDelete('mcc_partners','id=eq.'+encodeURIComponent(id));
+    await pcRefresh();toast('Partner deleted');
+  }catch(e){toast('Could not delete: '+e.message);}
 }
 async function pcToggleActive(id){
   const p=pcPartner(id);

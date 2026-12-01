@@ -202,7 +202,7 @@ function ckRenderTotals() {
     <div class="tot"><span>Shipping</span><span>${shipTxt}</span></div>
     ${sh.note ? `<div class="muted" style="font-size:12px;line-height:1.5">${ppEsc(sh.note)}</div>` : ''}
     <div class="tot big"><span>Total</span><span>${P(sub + (sh.fee || 0))}</span></div>`;
-  if (!CK.amountEdited) { CK.amount = String(Math.round((sub + (sh.fee || 0)) * 100) / 100); const a = ppEl('ck-amount'); if (a) a.value = CK.amount; }
+  { CK.amount = String(Math.round((sub + (sh.fee || 0)) * 100) / 100); const a = ppEl('ck-amount'); if (a) a.value = CK.amount; }
 }
 
 /* ─── Payment: choose the method, see the QR code, enter the amount, upload the screenshot ─── */
@@ -213,9 +213,9 @@ function ckRenderPay() {
     <select class="inp" onchange="ckPickMethod(this.value)"><option value="">Choose GCash, bank or e-wallet</option>
       ${Object.keys(PAY_METHODS).map(k => `<option value="${k}" ${CK.method === k ? 'selected' : ''}>${PAY_METHODS[k].label}</option>`).join('')}</select>
     <div id="ck-qr">${payQrHtml(PAY_METHODS[CK.method])}</div>
-    <label class="lbl">Amount you are sending (₱)</label>
-    <input class="inp" id="ck-amount" type="number" min="1" step="0.01" inputmode="decimal" value="${ppEsc(CK.amount)}" oninput="CK.amount=this.value;CK.amountEdited=true;ckPersist()">
-    <p class="hint" style="margin-top:-6px">Filled in with your order total. You can send part now and the rest later.</p>
+    <label class="lbl">Amount to send (₱)</label>
+    <input class="inp" id="ck-amount" type="number" step="0.01" value="${ppEsc(CK.amount)}" readonly>
+    <p class="hint" style="margin-top:-6px">Please send the full amount of your order total.</p>
     <label class="lbl">Screenshot of your payment</label>
     <input class="inp" type="file" accept="image/*" onchange="CK.file=this.files[0]||null">
     <p class="hint" style="margin:-6px 0 0">If you refresh this page, you will need to attach the screenshot again. Everything else is saved.</p>`;

@@ -123,7 +123,7 @@ async function ppInvoiceCanvas(o) {
   let py = y + 60;
   x.fillStyle = INV_C.text; x.font = `600 30px ${SANS}`; x.fillText('Payment Options Available:', M + 34, py);
   x.font = `400 28px ${SANS}`;
-  const opts = [['Maribank', 'GCash'], ['GoTyme', 'BDO'], ['CIMB', 'BPI']];
+  const opts = [['Maribank', 'GCash'], ['GoTyme', 'BDO'], ['CIMB', '']];
   opts.forEach((p, i) => { x.fillText(p[0], M + 34, py + 48 + i * 40); x.fillText(p[1], M + 34 + 170, py + 48 + i * 40); });
   // thank you / revision note
   let ny = y + 40 + totalsH + 50;
@@ -143,7 +143,7 @@ async function ppInvoiceCanvas(o) {
   sp('MIKE CHARLIE CO.', M + 40, y + 70); sp('AREVALO, ILOILO CITY', M + 40, y + 112); sp('PHILIPPINES 5000', M + 40, y + 154);
   x.font = `400 25px ${SANS}`;
   sp('WHATSAPP | VIBER | SMS', W - M - 40, y + 64, true); sp('+63 976 046 7782', W - M - 40, y + 102, true);
-  sp('slow@mikecharlieco.com', W - M - 40, y + 140, true); sp('www.mikecharlieco.com', W - M - 40, y + 176, true);
+  sp('info@mikecharlieco.com', W - M - 40, y + 140, true); sp('www.mikecharlieco.com', W - M - 40, y + 176, true);
   return c;
 }
 
