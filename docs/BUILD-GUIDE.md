@@ -62,7 +62,7 @@ Other
 - **Invoices:** `mcc_partner_invoice_snapshot` stores each revision.
 - **Stock and sales:** `deduct_member_order_stock`, `return_member_order_stock`, `record_sale`, `process_sale_deduction`, `mcc_orders_auto_sale` (confirming payment on a member order creates the sale and deducts stock automatically). Partner orders deduct when paid and variants are assigned.
 - **Full payment only:** `mcc_partner_submit_payment` refuses any amount other than the full balance due. If an order is edited and the total grows, the partner uploads one more proof for the new balance.
-- **Prep checklist and progress:** `mcc_partner_orders.prep` (jsonb of ticked boxes) and `progress` (0 to 100). `mcc_partner_prep_counts` counts the boxes, trigger `mcc_partner_progress_trg` keeps `progress` and the Crafting / Final Quality Check stages in step, and `mcc_admin_set_prep` (admin only) ticks or unticks boxes.
+- **Prep checklist and progress:** `mcc_partner_orders.prep` (jsonb of ticked boxes), `progress` (what the client sees) and `work_progress` (the owner's real progress, counts ticks even before payment). `mcc_partner_prep_counts` counts the boxes, trigger `mcc_partner_progress_trg` keeps `progress` and the Crafting / Final Quality Check stages in step, and `mcc_admin_set_prep` (admin only) ticks or unticks boxes.
 - **Order for a partner:** `mcc_admin_place_partner_order` (admin only) places an order as the partner (temporarily acting as that partner inside one transaction), so the normal wholesale pricing and checks apply.
 - **Alerts:** `mcc_telegram` plus `notify_new_order`, `notify_new_partner`, `notify_new_partner_order`, `notify_partner_payment`.
 - **Safety:** `is_admin_or_staff()` is used in policies; `prevent_role_self_escalation` stops a user from making themselves admin.
@@ -90,6 +90,8 @@ Tracking
 Orders and stages
 - Partner stages (ids): placed, paid, preparing, packed, shipped, delivered. Names shown: Order placed, Payment confirmed, Crafting your order, Final Quality Check and Packaging, Shipped Out Order. Member timeline uses "Crafting your order" too.
 - Progress bar (same number for owner and partner): placed 10%, payment confirmed 20%, making 20% to 90% (every ticked checklist box counts equally), shipped 100%.
+- Before payment the client bar stays at 10%, while the owner's bar already counts ticked boxes (it says "The client sees 10% until payment is confirmed").
+- Assorted lines stay one line on invoices after variants are chosen; the chosen variants live inside the line (`assigned`), like sets.
 - Prep checklist (admin, partner orders): Printing labels; Cutting labels, Cutting soaps, Wrapping soaps (one box per variant, soap bars only); then under Final Quality Check and Packaging: Packaging (one box per variant, every item). Crafting ticks itself when its boxes are all ticked, Final Quality Check and Packaging only when every box is ticked. Boxes can be unticked. Needs variants assigned first.
 - Partners pay the full balance only, no part payments.
 - Invoice contact email is info@mikecharlieco.com; BPI is no longer listed as a payment option.

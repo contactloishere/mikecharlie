@@ -423,8 +423,8 @@ async function pcPrep(id,step,keys,val){
 function pcStageHtml(o){
   const cur=Math.max(0,PC_STAGES.findIndex(s=>s.id===o.current_stage)),next=PC_STAGES[cur+1],d=o.stage_dates||{};
   const dots=PC_STAGES.map((s,i)=>`<span style="display:inline-block;margin:0 10px 6px 0;font-size:12.5px;color:${i<=cur?'var(--lagoon)':'var(--text-muted)'};font-weight:${i===cur?700:400}">${i<=cur?'✓':'○'} ${s.label}${d[s.id]&&i<=cur?' <span class="t-muted">'+fmtDate(d[s.id])+'</span>':''}</span>`).join('');
-  const pct=Math.max(0,Math.min(100,Number(o.progress)||0));
-  const bar=`<div style="margin:2px 0 10px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span class="t-muted">Progress (the client sees the same number)</span><b>${pct}%</b></div><div style="height:9px;background:var(--sand);border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--lagoon)"></div></div></div>`;
+  const pct=Math.max(0,Math.min(100,Number(o.work_progress!=null?o.work_progress:o.progress)||0)),cl=Math.max(0,Math.min(100,Number(o.progress)||0));
+  const bar=`<div style="margin:2px 0 10px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span class="t-muted">${cl===pct?'Progress (the client sees the same number)':'Your real progress. The client sees '+cl+'% until payment is confirmed'}</span><b>${pct}%</b></div><div style="height:9px;background:var(--sand);border-radius:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--lagoon)"></div></div></div>`;
   const checklist=!o.is_cancelled&&o.variants_assigned&&!['shipped','delivered'].includes(o.current_stage);   // shows as soon as variants are assigned, even before payment
   let act='';
   if(o.is_cancelled)act='';
