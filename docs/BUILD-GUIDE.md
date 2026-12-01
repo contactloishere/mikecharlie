@@ -2,7 +2,7 @@
 
 How the Mike Charlie Co. website, member dashboard, partner portal and admin dashboard were built, step by step, and why. Written so the same system can be rebuilt or adapted for a similar business, and so a new Claude session can pick up the project from this file alone.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ---
 
@@ -61,6 +61,9 @@ Other
 - **Payments:** `mcc_partner_submit_payment` (partner), `mcc_partner_payment_sync` and `mcc_partner_pay_status` (derive `unpaid / proof_submitted / partial / paid`). `mcc_partner_request_change` lets a partner ask for an order change.
 - **Invoices:** `mcc_partner_invoice_snapshot` stores each revision.
 - **Stock and sales:** `deduct_member_order_stock`, `return_member_order_stock`, `record_sale`, `process_sale_deduction`, `mcc_orders_auto_sale` (confirming payment on a member order creates the sale and deducts stock automatically). Partner orders deduct when paid and variants are assigned.
+- **Full payment only:** `mcc_partner_submit_payment` refuses any amount other than the full balance due. If an order is edited and the total grows, the partner uploads one more proof for the new balance.
+- **Prep checklist and progress:** `mcc_partner_orders.prep` (jsonb of ticked boxes) and `progress` (0 to 100). `mcc_partner_prep_counts` counts the boxes, trigger `mcc_partner_progress_trg` keeps `progress` and the Crafting / Final Quality Check stages in step, and `mcc_admin_set_prep` (admin only) ticks or unticks boxes.
+- **Order for a partner:** `mcc_admin_place_partner_order` (admin only) places an order as the partner (temporarily acting as that partner inside one transaction), so the normal wholesale pricing and checks apply.
 - **Alerts:** `mcc_telegram` plus `notify_new_order`, `notify_new_partner`, `notify_new_partner_order`, `notify_partner_payment`.
 - **Safety:** `is_admin_or_staff()` is used in policies; `prevent_role_self_escalation` stops a user from making themselves admin.
 
@@ -85,7 +88,13 @@ Tracking
 - Tracking number is required for all couriers. J&T link is always `https://www.jtexpress.ph/track-and-trace`; LBC `https://www.lbcexpress.com/track/`; SPX link is pasted per order. Tracking JSON: `{type, number, link}`. The link always shows; "Edit tracking" stays; changes appear live on the customer's dashboard (polls every 20 seconds).
 
 Orders and stages
-- Partner stages: placed, paid, preparing, packed, shipped, delivered. Member stages: received, waiting for payment, confirmed, preparing, shipped.
+- Partner stages (ids): placed, paid, preparing, packed, shipped, delivered. Names shown: Order placed, Payment confirmed, Crafting your order, Final Quality Check and Packaging, Shipped Out Order. Member timeline uses "Crafting your order" too.
+- Progress bar (same number for owner and partner): placed 10%, payment confirmed 20%, making 20% to 90% (every ticked checklist box counts equally), shipped 100%.
+- Prep checklist (admin, partner orders): Printing labels; Cutting labels, Cutting soaps, Wrapping soaps (one box per variant, soap bars only); then under Final Quality Check and Packaging: Packaging (one box per variant, every item). Crafting ticks itself when its boxes are all ticked, Final Quality Check and Packaging only when every box is ticked. Boxes can be unticked. Needs variants assigned first.
+- Partners pay the full balance only, no part payments.
+- Invoice contact email is info@mikecharlieco.com; BPI is no longer listed as a payment option.
+- The Telegram new partner order alert shows the total per item line.
+- Admin can delete a partner only if they have no orders at all (otherwise Pause). Member stages: received, waiting for payment, confirmed, preparing, shipped.
 - Customers see a vertical process line (works on mobile) and a progress bar with percentage.
 
 Accounts
@@ -121,7 +130,8 @@ Each step was small, committed and pushed (or applied to Supabase) before the ne
 17. LBC rates added; Siquijor added; regions alphabetical.
 18. Drag-to-reorder product listings (`product_listings.sort_order`, used by the member shop and the partner shop); wholesale price editor in Products > General settings (renaming a product also renames its tiers and set contents); partner cover photo fallbacks.
 19. Bug fix: partner sign-up failed ("We could not save your details") because a trigger compared the user role enum to a role that does not exist. Fixed by casting to text. Full audit run for email sign-up and ordering for both partners and members.
-20. Waiting-for-approval page auto-opens when approved; owner-approved exception for Jungle KingDomes; their order was entered by hand (PO-2611-0008).
+20. Dec 2026: partners pay in full only; invoice email and payment options updated; Delete partner; Telegram per-item totals; stages renamed (Crafting, Final Quality Check and Packaging); prep checklist with one shared progress bar; "Place order for partner" (admin opens the partner portal in order mode: `/partner-portal?viewas=<id>&order=1`).
+21. Waiting-for-approval page auto-opens when approved; owner-approved exception for Jungle KingDomes; their order was entered by hand (PO-2611-0008).
 
 ## 6. Folder map
 
@@ -166,9 +176,6 @@ partner-portal/BUILD-PLAN.md  the original stage-by-stage plan
 
 ## 9. Open items (as of 2026-11-30)
 
-- "Place order for partner" button in admin (same order form as partners, admin-only RPC).
-- Rename the client-side stage "Preparing your order".
-- Admin "making your order" checklist (printing labels, cutting labels, cutting soaps, wrapping soaps, packaging) with variant sub-lists, driving one shared progress bar.
 - Custom SMTP check; remaining product weights and Sampler Plus / Mini Plus prices; revoke the old mock Telegram bot.
 
 ## 10. How to reuse this for a new project
