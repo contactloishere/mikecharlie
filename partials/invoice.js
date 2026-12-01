@@ -152,7 +152,7 @@ async function invGetOrder(id) { return INV.getOrder(id); }
 function invBlob(canvas) { return new Promise(res => canvas.toBlob(b => res(b), 'image/png')); }
 async function invRender(id) {
   const o = await invGetOrder(id); if (!o) throw new Error('Order not found');
-  const key = id + ':' + o.invoice_rev + ':' + o.total + ':' + o.amount_paid + ':' + o.pay_status;
+  const key = id + ':' + o.invoice_rev + ':' + o.total + ':' + o.amount_paid + ':' + o.pay_status + ':' + JSON.stringify((o.items || []).map(i => [i.name, i.qty, i.variant || '', i.unit_price]));
   if (INV.cache[key]) return INV.cache[key];
   const canvas = await ppInvoiceCanvas(o), blob = await invBlob(canvas);
   return (INV.cache[key] = { o, blob, url: URL.createObjectURL(blob), name: 'MikeCharlie-Invoice-' + (o.order_code || 'order') + (o.invoice_rev > 1 ? '-rev' + o.invoice_rev : '') + '.png' });

@@ -158,7 +158,7 @@ function pcItemsHtml(o){
     }
     return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--sand-light);font-size:13px">
       <div style="flex:1;min-width:180px"><b>${pcEsc(l.n)}</b> <span class="t-muted">${pcEsc(l.s)}</span>
-        ${(i.kind==='set'||i.kind==='assorted')&&(i.assigned||[]).length?`<div class="t-muted" style="font-size:11.5px">${i.assigned.map(a=>{const s=S.skus.find(x=>x.id===a.sku_id);return a.qty+' '+(s?s.variant:'')}).join(', ')}</div>`:''}
+        ${i.kind==='set'&&(i.assigned||[]).length?`<div class="t-muted" style="font-size:11.5px">${i.assigned.map(a=>{const s=S.skus.find(x=>x.id===a.sku_id);return a.qty+' '+(s?s.variant:'')}).join(', ')}</div>`:''}
         <div style="margin-top:4px">${act}</div></div>
       <div style="text-align:right;white-space:nowrap">${i.qty} × ${P(i.unit_price)}<br><b>${P(i.line_total)}</b></div></div>`;}).join('')+
     `<div style="text-align:right;font-size:13px;margin-top:8px">Products ${P(o.subtotal)} · Shipping ${P(o.shipping_fee)}<br><b style="font-size:15px">Total ${P(o.total)}</b></div>

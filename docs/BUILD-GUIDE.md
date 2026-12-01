@@ -91,7 +91,7 @@ Orders and stages
 - Partner stages (ids): placed, paid, preparing, packed, shipped, delivered. Names shown: Order placed, Payment confirmed, Crafting your order, Final Quality Check and Packaging, Shipped Out Order. Member timeline uses "Crafting your order" too.
 - Progress bar (same number for owner and partner): placed 10%, payment confirmed 20%, making 20% to 90% (every ticked checklist box counts equally), shipped 100%.
 - Before payment the client bar stays at 10%, while the owner's bar already counts ticked boxes (it says "The client sees 10% until payment is confirmed").
-- Assorted lines stay one line on invoices after variants are chosen; the chosen variants live inside the line (`assigned`), like sets.
+- Invoices show an assorted line as just the product name and "Assorted" (no variant list), in the PNG, the portal view and the admin Items section; the chosen variants live inside the line (`assigned`), like sets.
 - Prep checklist (admin, partner orders): Printing labels; Cutting labels, Cutting soaps, Wrapping soaps (one box per variant, soap bars only); then under Final Quality Check and Packaging: Packaging (one box per variant, every item). Crafting ticks itself when its boxes are all ticked, Final Quality Check and Packaging only when every box is ticked. Boxes can be unticked. Needs variants assigned first.
 - Partners pay the full balance only, no part payments.
 - Invoice contact email is info@mikecharlieco.com; BPI is no longer listed as a payment option.
