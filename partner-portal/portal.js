@@ -74,7 +74,7 @@ function renderPortal(p) {
   ppEl('pp-hero').style.display = 'none'; ppEl('pp-wrap').classList.add('wide');
   const kinds = [p.is_hotel ? 'Hotel' : '', p.is_retail ? 'Retail' : ''].filter(Boolean);
   const viewBanner = PP.viewAs ? `<div style="background:#FFF0CC;border:1px solid #E8C97A;color:#6B4A06;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px">
-      👁 Owner view of ${ppEsc(p.business_name)}${p.is_active ? '' : ' (account paused)'}${p.is_approved ? '' : ' (not approved yet)'}. This is exactly what they see. View only: nothing here can be saved, ordered or paid.</div>` : '';
+      👁 Owner view of ${ppEsc(p.business_name)}${p.is_active ? '' : ' (account paused)'}${p.is_approved ? '' : ' (not approved yet)'}. ${PP.orderFor ? 'You are placing an order FOR this partner. Normal wholesale prices and shipping apply, and the order appears in their dashboard.' : 'This is exactly what they see. View only: nothing here can be saved, ordered or paid.'}</div>` : '';
   ppEl('portal').innerHTML = `<div>${viewBanner}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:1rem">
       <div>

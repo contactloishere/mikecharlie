@@ -208,6 +208,7 @@ function ckRenderTotals() {
 /* ─── Payment: choose the method, see the QR code, enter the amount, upload the screenshot ─── */
 function ckRenderPay() {
   const box = ppEl('ck-pay'); if (!box) return;
+  if (PP.orderFor) { box.innerHTML = '<p class="muted" style="font-size:13px;line-height:1.55">Owner order: no payment here. After you place it, the partner pays from their Payment tab, or you can record a payment in Partner Clients.</p>'; return; }
   box.innerHTML = `<p class="muted" style="font-size:13px;line-height:1.55;margin-bottom:10px">Pay with GCash, bank or e-wallet, then upload the screenshot. You can also do this later from the Payment tab.</p>
     <label class="lbl">Pay using</label>
     <select class="inp" onchange="ckPickMethod(this.value)"><option value="">Choose GCash, bank or e-wallet</option>
@@ -235,7 +236,7 @@ async function ckPlace() {
   if (sh.fee == null) return ckErr('Please choose your region so we can work out shipping.');
   // Payment is optional here, but if they started it, it must be complete
   const amt = Math.round(parseFloat(CK.amount) * 100) / 100;
-  const paying = !!(CK.method || CK.file);
+  const paying = !PP.orderFor && !!(CK.method || CK.file);
   if (paying) {
     if (!CK.method) return ckErr('Please choose how you paid, or clear the screenshot to pay later.');
     if (!CK.file) return ckErr('Please upload the screenshot of your payment, or choose "Choose GCash, bank or e-wallet" to pay later.');
@@ -247,12 +248,22 @@ async function ckPlace() {
     const courier = CK.courier === 'lbc' ? 'lbc' : ((PP.partner.couriers || []).find(c => c !== 'lbc') || 'spx');
     const items = PP.draft.map(l => l.kind === 'set' ? { kind: 'set', set_key: l.set_key, qty: l.qty }
       : l.kind === 'product' ? { kind: 'product', sku_id: l.sku_id, qty: l.qty } : { kind: 'assorted', product_name: l.product_name, qty: l.qty });
-    const r = await fetch(`${SB_URL}/rest/v1/mcc_partner_orders`, { method: 'POST', headers: { ...ppHeaders(true), Prefer: 'return=representation' },
-      body: JSON.stringify({ partner_id: PP.session.user.id, recipient_name: a.recipient_name, contact_number: a.contact_number, address: a.address,
-        region_id: a.region_id, region_label: a.region_label, items, shipping_fee: sh.fee, courier, notes: (CK.notes || '').trim() || null }) });
-    const out = await r.json().catch(() => null);
-    if (!r.ok) throw new Error((out && out.message) || 'We could not place your order.');
-    o = out[0];
+    let r, out;
+    if (PP.orderFor) {   // owner placing it for the partner: the database prices it exactly as it would for the partner
+      r = await fetch(`${SB_URL}/rest/v1/rpc/mcc_admin_place_partner_order`, { method: 'POST', headers: ppHeaders(true),
+        body: JSON.stringify({ p_partner_id: PP.partner.id, p_recipient_name: a.recipient_name, p_contact_number: a.contact_number, p_address: a.address,
+          p_region_id: a.region_id, p_region_label: a.region_label, p_items: items, p_shipping_fee: sh.fee, p_courier: courier, p_notes: (CK.notes || '').trim() || null }) });
+      out = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((out && out.message) || 'We could not place the order.');
+      o = out;
+    } else {
+      r = await fetch(`${SB_URL}/rest/v1/mcc_partner_orders`, { method: 'POST', headers: { ...ppHeaders(true), Prefer: 'return=representation' },
+        body: JSON.stringify({ partner_id: PP.session.user.id, recipient_name: a.recipient_name, contact_number: a.contact_number, address: a.address,
+          region_id: a.region_id, region_label: a.region_label, items, shipping_fee: sh.fee, courier, notes: (CK.notes || '').trim() || null }) });
+      out = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((out && out.message) || 'We could not place your order.');
+      o = out[0];
+    }
   } catch (e) {
     CK.busy = false; btn.disabled = false; btn.textContent = 'Submit order'; ckErr(e.message); return;
   }

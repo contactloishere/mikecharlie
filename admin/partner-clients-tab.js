@@ -95,7 +95,7 @@ function pcDetail(o){
   const warn=(o.pay_status==='paid'&&o.variants_assigned&&!o.stock_deducted&&!o.is_cancelled)?`<div style="background:#FFE8E0;border:1px solid #E8B4A0;color:#8A3418;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px">
     <b>Sale not recorded yet.</b> ${PC.dedErr[o.id]?pcEsc(PC.dedErr[o.id])+' ':''}It shows in Sales and moves stock once it is recorded.
     <div style="margin-top:8px"><button class="btn btn-p btn-sm" onclick="pcTryDeduct('${o.id}')">Record sale and update stock</button></div></div>`:'';
-  return warn+`<div style="margin-top:10px"><button class="btn btn-o btn-sm" onclick="pcViewAs('${o.partner_id}')">👁 View as partner</button></div>`+
+  return warn+`<div style="margin-top:10px"><button class="btn btn-p btn-sm" onclick="pcPlaceFor('${o.partner_id}')">🛒 Place another order</button> <button class="btn btn-o btn-sm" onclick="pcViewAs('${o.partner_id}')">👁 View as partner</button></div>`+
     sec('Payments',pcPaymentsHtml(o))+
     sec('Items and invoice',PC.edit&&PC.edit.id===o.id?pcEditHtml(o):pcItemsHtml(o))+
     (PC.assign&&PC.assign.id===o.id?sec('Choose variants',pcAssignHtml(o)):'')+
@@ -515,6 +515,7 @@ function pcPartnersHtml(){
         <div class="t-muted" style="font-size:12px">${os.length} order${os.length===1?'':'s'}${owed>0?' · owes '+P(owed):''}</div></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         ${p.is_approved?'':`<button class="btn btn-p btn-sm" onclick="pcApprove('${p.id}')">✓ Approve</button>`}
+        <button class="btn btn-p btn-sm" onclick="pcPlaceFor('${p.id}')">🛒 Place order</button>
         <button class="btn btn-o btn-sm" onclick="pcViewAs('${p.id}')">👁 View as partner</button>
         <button class="btn btn-o btn-sm" onclick="pcToggleActive('${p.id}')">${p.is_active?'Pause account':'Reactivate'}</button>
         <button class="btn btn-o btn-sm" style="color:#B0452A;border-color:#B0452A" onclick="pcDeletePartner('${p.id}')">🗑 Delete</button></div></div></div>`;}).join('');
@@ -559,4 +560,5 @@ function pcStartBadge(){
 }
 
 /* Opens the partner's own dashboard in a new tab, read only, using this admin login */
+function pcPlaceFor(id){window.open('/partner-portal?viewas='+encodeURIComponent(id)+'&order=1','_blank');}
 function pcViewAs(id){window.open('/partner-portal?viewas='+encodeURIComponent(id),'_blank');}

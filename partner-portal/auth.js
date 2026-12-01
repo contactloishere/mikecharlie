@@ -63,6 +63,8 @@ async function ppStartViewAs(partnerId) {
     msg('Please open your <a href="/admin">admin dashboard</a> first (log in there), then use the "View as partner" button again.'); return;
   }
   PP.viewAs = true;
+  PP.orderFor = new URLSearchParams(location.search).get('order') === '1';   // owner is placing an order on this partner's behalf
+  if (PP.orderFor) PP.tab = 'order';
   PP.session = { access_token: adm.access_token, user: { id: partnerId } };
   try {
     const r = await fetch(`${SB_URL}/rest/v1/mcc_partners?id=eq.${encodeURIComponent(partnerId)}&select=*`, { headers: ppHeaders() });
@@ -70,11 +72,12 @@ async function ppStartViewAs(partnerId) {
     PP.partner = (await r.json())[0];
   } catch (e) { msg('We could not load that partner. Please try again from the admin dashboard.'); return; }
   if (!PP.partner) { msg('That partner was not found.'); return; }
-  // Block every write while viewing
+  // Block every write while viewing (except placing an order for the partner when opened with order=1)
   const realFetch = window.fetch.bind(window);
   window.fetch = (url, opts) => {
     const m = ((opts && opts.method) || 'GET').toUpperCase();
-    if (m !== 'GET' && String(url).indexOf(SB_URL) === 0) {
+    const okWrite = PP.orderFor && m === 'POST' && /\/rest\/v1\/(rpc\/mcc_admin_place_partner_order|mcc_partner_addresses)(\?|$)/.test(String(url));
+    if (m !== 'GET' && String(url).indexOf(SB_URL) === 0 && !okWrite) {
       ppToast('View only: nothing is saved in owner view.');
       return Promise.resolve(new Response(JSON.stringify({ message: 'View only: nothing is saved in owner view.' }), { status: 403, headers: { 'Content-Type': 'application/json' } }));
     }
