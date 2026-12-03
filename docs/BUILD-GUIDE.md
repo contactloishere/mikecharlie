@@ -90,6 +90,7 @@ Tracking
 Orders and stages
 - Partner stages (ids): placed, paid, preparing, packed, shipped, delivered. Names shown: Order placed, Payment confirmed, Crafting your order, Final Quality Check and Packaging, Shipped Out Order. Member timeline uses "Crafting your order" too.
 - Progress bar (same number for owner and partner): placed 10%, payment confirmed 20%, making 20% to 90% (every ticked checklist box counts equally), shipped 100%.
+- The client's step list shows the step being worked on as checked (`active_stage`), while `current_stage` only changes when a step is fully done.
 - Before payment the client bar stays at 10%, while the owner's bar already counts ticked boxes (it says "The client sees 10% until payment is confirmed").
 - Invoices show an assorted line as just the product name and "Assorted" (no variant list), in the PNG, the portal view and the admin Items section; the chosen variants live inside the line (`assigned`), like sets.
 - Prep checklist (admin, partner orders): Printing labels; Cutting labels, Cutting soaps, Wrapping soaps (one box per variant, soap bars only); then under Final Quality Check and Packaging: Packaging (one box per variant, every item). Crafting ticks itself when its boxes are all ticked, Final Quality Check and Packaging only when every box is ticked. Boxes can be unticked. Needs variants assigned first.

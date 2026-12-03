@@ -10,7 +10,7 @@ async function ppRenderHistory(body) {
   body.innerHTML = `<h2 class="sec-title" style="margin-top:.4rem">Order history</h2>
     <p class="sec-sub">All your orders. Tap "Order again" to start a new order with the same items.</p>` +
     (PAY.orders.length ? PAY.orders.map(o => {
-      const st = o.is_cancelled ? 'Cancelled' : (PSTAGES.find(s => s.id === o.current_stage) || PSTAGES[0]).label;
+      const st = o.is_cancelled ? 'Cancelled' : (PSTAGES.find(s => s.id === (o.current_stage === 'placed' ? 'placed' : (o.active_stage || o.current_stage))) || PSTAGES[0]).label;
       return `<div class="card">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
           <div><span class="badge" style="margin:0">${ppEsc(o.order_code)}</span><div class="muted" style="font-size:12px;margin-top:4px">${payDate(o.created_at)} · ${st}</div></div>

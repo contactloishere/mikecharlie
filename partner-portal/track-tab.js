@@ -15,10 +15,11 @@ const PSTAGES = [
 function trkStepsHtml(o) {
   const last = PSTAGES.length - 1;
   const stage = o.current_stage === 'delivered' ? 'shipped' : o.current_stage;
-  const cur = Math.max(0, PSTAGES.findIndex(s => s.id === stage));
+  // the step being worked on right now also shows as checked (active_stage is kept by the database)
+  const cur = Math.max(0, PSTAGES.findIndex(s => s.id === stage), o.current_stage === 'placed' ? 0 : PSTAGES.findIndex(s => s.id === o.active_stage));
   const dates = o.stage_dates || {};
   const pct = o.progress != null ? Math.max(0, Math.min(100, Number(o.progress))) : Math.round(cur / last * 100);   // same number the admin sees
-  const bar = `<div class="pbar-wrap"><div class="pbar-top"><span>${cur === last ? 'On its way to you 🎉' : cur === 1 && pct > 20 ? PSTAGES[2].label : cur === 2 ? PSTAGES[3].label : PSTAGES[cur].label}</span><b>${pct}%</b></div>
+  const bar = `<div class="pbar-wrap"><div class="pbar-top"><span>${cur === last ? 'On its way to you 🎉' : PSTAGES[cur].label}</span><b>${pct}%</b></div>
     <div class="pbar"><div class="pbar-fill" style="width:${pct}%"></div></div></div>`;
   return bar + `<div class="steps">${PSTAGES.map((s, i) => `<div class="step ${i < cur || (i === cur && cur === last) ? 'done' : i === cur ? 'now' : ''}"><i>${i <= cur ? '✓' : ''}</i><span class="sl">${s.label}${dates[s.id] && i <= cur ? `<small>${payDate(dates[s.id])}</small>` : ''}</span></div>`).join('')}</div>`;
 }
@@ -77,7 +78,7 @@ function trkOrderCard(o) {
 /* Live updates: every 20 seconds (and when the partner comes back to the page) the Track tab checks for changes
    such as a new stage or edited tracking, and redraws. It waits if the partner is typing a change request. */
 let TRK_LIVE = { timer: null, sig: '' };
-const trkSig = () => JSON.stringify((PAY.orders || []).map(o => [o.id, o.current_stage, o.tracking, o.is_cancelled, o.stage_dates, o.progress]));
+const trkSig = () => JSON.stringify((PAY.orders || []).map(o => [o.id, o.current_stage, o.tracking, o.is_cancelled, o.stage_dates, o.progress, o.active_stage]));
 async function trkLiveCheck() {
   if (PP.tab !== 'track' || document.hidden || !ppEl('tab-body')) return;
   const typing = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName) || [...document.querySelectorAll('textarea')].some(t => t.value);

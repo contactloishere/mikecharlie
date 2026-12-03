@@ -17,7 +17,7 @@ async function ppRenderHome(body) {
       <p style="font-size:14px;color:var(--text-mid);margin-bottom:12px">You have <b>${due.length}</b> order${due.length === 1 ? '' : 's'} waiting for payment, <b>${P(dueTotal)}</b> in total.${revised.length ? ' We sent a revised invoice for ' + revised.map(o => ppEsc(o.order_code)).join(', ') + '.' : ''}</p>
       <button class="btn btn-p" style="max-width:260px" onclick="ppShowTab('payment')">Go to Payment</button></div>` : ''}
     <div class="card"><h2>On the way</h2>
-      ${active.length ? active.slice(0, 3).map(o => `<div class="row"><span><b style="color:var(--text-dark)">${ppEsc(o.order_code)}</b><br><span style="font-size:12px">${(PSTAGES.find(s => s.id === o.current_stage) || PSTAGES[0]).label}</span></span><b>${P(o.total)}</b></div>`).join('') +
+      ${active.length ? active.slice(0, 3).map(o => `<div class="row"><span><b style="color:var(--text-dark)">${ppEsc(o.order_code)}</b><br><span style="font-size:12px">${(PSTAGES.find(s => s.id === (o.current_stage === 'placed' ? 'placed' : (o.active_stage || o.current_stage))) || PSTAGES[0]).label}</span></span><b>${P(o.total)}</b></div>`).join('') +
         `<button class="btn btn-o btn-s" style="max-width:220px;margin-top:12px" onclick="ppShowTab('track')">Track my orders</button>`
         : '<p class="muted" style="font-size:13px">No orders in progress.</p>'}</div>
     <div class="card"><h2>Order</h2>
