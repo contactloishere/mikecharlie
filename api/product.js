@@ -17,7 +17,7 @@ const SB_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ikp
 const BRAND = 'Mike Charlie Co.';
 
 // Folders and pages that exist on the site. If one of these ever lands here, we just forward it.
-const FOLDERS = ['admin', 'preloved', 'hotel-portal', 'partner-portal', 'hotel-partner-program', 'partner-program'];
+const FOLDERS = ['admin', 'preloved', 'hotel-portal', 'partner-portal', 'hotel-partner-program', 'partner-program', 'hello'];
 const PAGES = { account: '/account.html', checkout: '/checkout.html', privacy: '/privacy.html' };
 
 const esc = (s) => String(s == null ? '' : s)
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
   const siteUrl = (process.env.SITE_URL || origin).replace(/\/$/, '');
 
   if (!slug) { res.statusCode = 302; res.setHeader('Location', '/'); return res.end(); }
-  if (FOLDERS.includes(slug)) { res.statusCode = 308; res.setHeader('Location', `/${slug}/`); return res.end(); }
+  if (FOLDERS.includes(slug)) { const qs = (req.url || '').split('?').slice(1).join('?').replace(/(^|&)slug=[^&]*/g, '').replace(/^&/, ''); res.statusCode = 308; res.setHeader('Location', `/${slug}/` + (qs ? '?' + qs : '')); return res.end(); }
   if (PAGES[slug]) { res.statusCode = 308; res.setHeader('Location', PAGES[slug]); return res.end(); }
 
   let listing, skus;
